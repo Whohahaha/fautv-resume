@@ -216,7 +216,13 @@
     try { r = parseFloat(localStorage.getItem(RATE_KEY)); } catch {}
     if (r > 0 && r <= 4 && v.playbackRate !== r) { v._rs.applying = true; v.playbackRate = r; }
   }
-  const scanVideos = () => document.querySelectorAll('video').forEach(init);
+  // FAU.tv's player keeps its <video> in the open shadow root of <hlsjs-video>, which
+  // document.querySelectorAll does not search. Look inside every open shadow root.
+  const findVideos = root => [...root.querySelectorAll('video'),
+    ...[...root.querySelectorAll('*')].flatMap(e => e.shadowRoot ? findVideos(e.shadowRoot) : [])];
+  const scanVideos = () => { if (curKey()) findVideos(document).forEach(init); };
+  // The page observer is not told when a player fills or replaces its shadow root.
+  setInterval(() => { if (curKey()) findVideos(document).forEach(v => { if (!v._rs) init(v); }); }, 1000);
 
   // ---------- 2) Series page: progress badge on every episode ----------
   function mark() {
@@ -458,7 +464,7 @@
   // After newer progress arrived: refresh badges/buttons, and jump in a video that has not really started yet.
   function applyRemote() {
     mark(); addContinue();
-    document.querySelectorAll('video').forEach(v => {
+    findVideos(document).forEach(v => {
       const st = v._rs; if (!st || !st.ready || st.key !== curKey()) return;
       const r = load(st.key);
       if (r && !r.done && r.t > 5 && v.currentTime < 5 && r.t < v.duration - 10) v.currentTime = r.t;

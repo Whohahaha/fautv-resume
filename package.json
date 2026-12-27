@@ -1,0 +1,8 @@
+{
+  "name": "fautv-resume",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/*.test.cjs",
+    "check": "node --check fautv-resume.user.js"
+  }
+}
